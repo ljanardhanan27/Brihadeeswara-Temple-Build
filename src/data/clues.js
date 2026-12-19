@@ -38,7 +38,7 @@ export const CLUES = [
     eraHint: 'chola-1010',
     eraHintLabel: 'Compare 1010 CE → Today',
     anchorKey: 'vimana',
-    offset: [13, 21, 13],
+    offset: [19, 22, 16],
     cameraOffset: [42, 26, 40],
     cardText:
       'High around the sanctum, sculptors carved eighty-one of the 108 Natya Shastra karanas in luminous stone—the earliest stone dance encyclopedia in India. Then the reliefs stop mid-sequence. Twenty-seven bays, beginning at Panel #82, stand flat, dressed, and silent as empty frames waiting for dancers who never arrived.',
@@ -54,7 +54,7 @@ export const CLUES = [
     eraHint: 'nayak-1600',
     eraHintLabel: 'Compare Nayak → Modern ASI',
     anchorKey: 'vimana',
-    offset: [-17, 9, -8],
+    offset: [-28, 9, -18],
     cameraOffset: [-42, 14, -22],
     cardText:
       'Centuries of oil-lamp soot blackened the inner ambulatory walls. In the 16th–17th centuries, Nayak painters plastered straight over the original Chola frescoes. Drag the slider below to peel back the Nayak layer and reveal the hidden 11th-century dancers underneath—rediscovered by ASI conservators in 1931.',

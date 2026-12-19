@@ -127,17 +127,17 @@ function buildSriVimana(anchors, graniteMat, trimMat, goldMat) {
   g.add(griva);
   y += 2.8;
 
-  const shikharaRim = new THREE.Mesh(new THREE.CylinderGeometry(5.1, 4.4, 0.9, 12), trimMat);
-  shikharaRim.position.y = y + 0.45;
+  const shikharaRim = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.1, 0.85, 16), trimMat);
+  shikharaRim.position.y = y + 0.42;
   shikharaRim.castShadow = shikharaRim.receiveShadow = true;
   g.add(shikharaRim);
 
   const shikhara = new THREE.Mesh(
-    new THREE.SphereGeometry(5.0, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
+    new THREE.SphereGeometry(4.55, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.5),
     graniteMat
   );
   shikhara.position.y = y + 0.65;
-  shikhara.scale.set(1, 0.86, 1);
+  shikhara.scale.set(1, 0.92, 1);
   shikhara.castShadow = shikhara.receiveShadow = true;
   g.add(shikhara);
   y += 4.6;

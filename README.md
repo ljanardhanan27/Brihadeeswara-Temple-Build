@@ -1,6 +1,8 @@
 # Brihadeeswara Temple — Case #82: The Mystery of the Missing Dancer
 
-An interactive **100% free**, zero-API-key 3D Era Diorama and playable detective vertical slice built directly from real-world Thanjavur CAD/DXF geometry (`topoexport_3D_modeling.dxf`).
+An interactive **100% free**, zero-API-key 3D Era Diorama, First-Person Courtyard Walk, and playable detective vertical slice built directly from real-world Thanjavur CAD/DXF geometry (`topoexport_3D_modeling.dxf`).
+
+**Live Site (GitHub Pages):** https://ljanardhanan27.github.io/Brihadeeswara-Temple-Build/
 
 ## Features
 - **Present-Day Eye-Level Launch + God-View Diorama Toggle:** Start standing inside the Modern ASI temple courtyard looking up at the 66 m Sri Vimana, or zoom out to explore the entire 594 × 693 m complex, moat, roads, and 781 trees.

@@ -1,4 +1,12 @@
 import { CLUES, CLUES_BY_ID, THEORIES } from '../data/clues.js';
+import {
+  GLOSSARY,
+  LIGHTING_MOODS,
+  LIGHTING_MOOD_ORDER,
+  SCALE_FACTS,
+  TOUR_STOPS,
+  VISIT_GUIDE,
+} from '../data/culture.js';
 import { ERAS, getEra } from '../data/eras.js';
 import { THEORY_UNLOCK_COUNT } from '../state/caseStore.js';
 import {
@@ -7,12 +15,12 @@ import {
 } from '../scene/ProceduralTextures.js';
 
 export function createHudController({ root, store, sceneApi, audioApi }) {
-  // Local UI draft state for Theory Board selection
   let selectedTheoryId = '';
   let pinnedClueIds = [];
   let theoryError = '';
+  let cultureTab = 'scale'; // 'scale' | 'glossary' | 'visit'
 
-  // Floating 2D hotspot label chips container (behind HUD modals)
+  // Floating 2D hotspot label chips container
   const labelsLayer = document.createElement('div');
   labelsLayer.className = 'hotspot-labels';
   document.body.appendChild(labelsLayer);
@@ -32,35 +40,75 @@ export function createHudController({ root, store, sceneApi, audioApi }) {
   root.innerHTML = `
     <div class="hud-top">
       <div class="brand-pill">
-        <div class="brand-kicker">Brihadeeswara · Case #82</div>
-        <div class="brand-title">The Mystery of the Missing Dancer</div>
+        <div class="brand-kicker">பெரிய கோவில் · THANJAI PERIYA KOVIL</div>
+        <div class="brand-title">Brihadeeswara Temple</div>
         <div class="brand-subtitle" id="hud-era-subtitle"></div>
       </div>
 
       <div class="hud-actions">
-        <button type="button" class="hud-btn" id="btn-camera-mode" title="Toggle Eye-Level and God-View Diorama"></button>
+        <div class="segmented" role="group" aria-label="Camera mode">
+          <button type="button" class="seg-btn" data-cam="first-person">Walk</button>
+          <button type="button" class="seg-btn" data-cam="orbit">Orbit</button>
+          <button type="button" class="seg-btn" data-cam="diorama">Diorama</button>
+        </div>
+        <button type="button" class="hud-btn accent" id="btn-tour">Guided Walk</button>
+        <button type="button" class="hud-btn" id="btn-culture">Culture &amp; Visit</button>
         <button type="button" class="hud-btn" id="btn-audio" title="Toggle ambient audio"></button>
         <button type="button" class="hud-btn" id="btn-notebook">
-          <span>Notebook</span>
+          <span>Case #82</span>
           <span class="hud-badge" id="notebook-badge">0/5</span>
         </button>
       </div>
     </div>
 
-    <div class="hud-hint" id="hud-hint">
-      Click any glowing beacon to investigate. Drag to orbit · Scroll to zoom · Scrub <strong>5 Eras</strong> below.
+    <div class="mood-bar" id="mood-bar" role="group" aria-label="Lighting mood">
+      ${LIGHTING_MOOD_ORDER.map(
+        (id) => `<button type="button" class="mood-btn" data-mood="${id}">${LIGHTING_MOODS[id].label}</button>`
+      ).join('')}
     </div>
 
     <aside class="notebook-drawer hidden" id="notebook-drawer" aria-label="Case Notebook">
       <div class="notebook-header">
-        <h2>Case Notebook</h2>
+        <div>
+          <div class="clue-kicker">Detective Vertical Slice</div>
+          <h2>Case #82 · Missing Dancer</h2>
+        </div>
         <button type="button" class="icon-close" id="btn-close-notebook" aria-label="Close notebook">×</button>
       </div>
       <div class="evidence-list" id="evidence-list"></div>
       <div class="notebook-footer" id="notebook-footer"></div>
     </aside>
 
+    <aside class="culture-drawer hidden" id="culture-drawer" aria-label="Culture and Visit Guide">
+      <div class="notebook-header">
+        <div>
+          <div class="clue-kicker">UNESCO World Heritage · 1010 CE</div>
+          <h2>Culture &amp; Visit Thanjavur</h2>
+        </div>
+        <button type="button" class="icon-close" id="btn-close-culture" aria-label="Close culture guide">×</button>
+      </div>
+      <div class="tab-bar" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="scale">Scale &amp; Wonder</button>
+        <button type="button" class="tab-btn" data-tab="glossary">Glossary</button>
+        <button type="button" class="tab-btn" data-tab="visit">Plan Visit</button>
+      </div>
+      <div class="culture-body" id="culture-body"></div>
+    </aside>
+
     <section class="clue-card hidden" id="clue-card" aria-live="polite"></section>
+
+    <section class="tour-card hidden" id="tour-card" aria-live="polite"></section>
+
+    <div class="mobile-walk-pad hidden" id="mobile-walk-pad" aria-label="Walk controls">
+      <button type="button" class="pad-btn" data-dir="fwd" aria-label="Walk forward">↑</button>
+      <div class="pad-row">
+        <button type="button" class="pad-btn" data-dir="left" aria-label="Step left">←</button>
+        <button type="button" class="pad-btn" data-dir="back" aria-label="Walk back">↓</button>
+        <button type="button" class="pad-btn" data-dir="right" aria-label="Step right">→</button>
+      </div>
+    </div>
+
+    <div class="hud-hint" id="hud-hint"></div>
 
     <div class="hud-bottom">
       <div class="timeline-top">
@@ -76,23 +124,105 @@ export function createHudController({ root, store, sceneApi, audioApi }) {
   `;
 
   const elEraSubtitle = root.querySelector('#hud-era-subtitle');
-  const elBtnCamera = root.querySelector('#btn-camera-mode');
+  const elBtnTour = root.querySelector('#btn-tour');
+  const elBtnCulture = root.querySelector('#btn-culture');
   const elBtnAudio = root.querySelector('#btn-audio');
   const elBtnNotebook = root.querySelector('#btn-notebook');
   const elNotebookBadge = root.querySelector('#notebook-badge');
+  const elMoodBar = root.querySelector('#mood-bar');
   const elHint = root.querySelector('#hud-hint');
   const elNotebook = root.querySelector('#notebook-drawer');
   const elBtnCloseNotebook = root.querySelector('#btn-close-notebook');
   const elEvidenceList = root.querySelector('#evidence-list');
   const elNotebookFooter = root.querySelector('#notebook-footer');
+  const elCulture = root.querySelector('#culture-drawer');
+  const elBtnCloseCulture = root.querySelector('#btn-close-culture');
+  const elCultureBody = root.querySelector('#culture-body');
   const elClueCard = root.querySelector('#clue-card');
+  const elTourCard = root.querySelector('#tour-card');
+  const elWalkPad = root.querySelector('#mobile-walk-pad');
   const elEraTitle = root.querySelector('#timeline-era-title');
   const elEraSummary = root.querySelector('#timeline-era-summary');
   const elTimelineTrack = root.querySelector('#timeline-track');
   const elTheoryModal = root.querySelector('#theory-modal');
   const elTheoryCard = root.querySelector('#theory-modal-card');
 
-  // Build 5-era buttons once
+  const camBtns = [...root.querySelectorAll('.seg-btn')];
+  const moodBtns = [...root.querySelectorAll('.mood-btn')];
+  const tabBtns = [...root.querySelectorAll('.tab-btn')];
+
+  // Camera mode buttons
+  for (const btn of camBtns) {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.cam;
+      store.setCameraMode(mode);
+      sceneApi.setCameraMode(mode);
+    });
+  }
+
+  // Lighting mood buttons
+  for (const btn of moodBtns) {
+    btn.addEventListener('click', () => {
+      const moodId = btn.dataset.mood;
+      store.setLightingMood(moodId);
+      sceneApi.setLightingMood(moodId);
+    });
+  }
+
+  // Guided tour helper
+  function applyTourStop(idx) {
+    const stop = TOUR_STOPS[idx];
+    if (!stop) return;
+    if (stop.recommendedEra) {
+      store.setEra(stop.recommendedEra);
+      sceneApi.setEra(stop.recommendedEra);
+    }
+    if (stop.recommendedMood) {
+      store.setLightingMood(stop.recommendedMood);
+      sceneApi.setLightingMood(stop.recommendedMood);
+    }
+    sceneApi.goToTourStop(stop);
+  }
+
+  elBtnTour.addEventListener('click', () => {
+    if (store.getState().tourActive) {
+      store.stopTour();
+    } else {
+      const idx = store.startTour(0);
+      applyTourStop(idx);
+    }
+  });
+
+  elBtnCulture.addEventListener('click', () => store.toggleCulture());
+  elBtnCloseCulture.addEventListener('click', () => store.toggleCulture(false));
+  for (const btn of tabBtns) {
+    btn.addEventListener('click', () => {
+      cultureTab = btn.dataset.tab;
+      renderCultureContent();
+    });
+  }
+
+  // Mobile walk pad hold-to-move
+  const padMap = {
+    fwd: [1, 0],
+    back: [-1, 0],
+    left: [0, -1],
+    right: [0, 1],
+  };
+  elWalkPad.querySelectorAll('.pad-btn').forEach((btn) => {
+    const [f, r] = padMap[btn.dataset.dir];
+    const start = (e) => {
+      e.preventDefault();
+      sceneApi.setMobileMove(f, r);
+    };
+    const stop = () => sceneApi.setMobileMove(0, 0);
+    btn.addEventListener('pointerdown', start);
+    btn.addEventListener('pointerup', stop);
+    btn.addEventListener('pointerleave', stop);
+    btn.addEventListener('pointercancel', stop);
+  });
+
+  // 5-era buttons
   const eraBtns = new Map();
   for (const era of ERAS) {
     const b = document.createElement('button');
@@ -110,7 +240,6 @@ export function createHudController({ root, store, sceneApi, audioApi }) {
 
   function handleSelectClue(clueId) {
     const st = store.getState();
-    // Clicking Blank Panel #82 once 4+ clues found offers/opens the Theory Board directly
     if (clueId === 'karana-gallery' && st.canOpenTheoryBoard && st.discoveredClues.has('karana-gallery')) {
       store.openTheoryBoard();
       return;
@@ -119,12 +248,6 @@ export function createHudController({ root, store, sceneApi, audioApi }) {
     sceneApi.focusClue(clueId);
   }
 
-  elBtnCamera.addEventListener('click', () => {
-    const next = store.getState().cameraMode === 'eye-level' ? 'diorama' : 'eye-level';
-    store.setCameraMode(next);
-    sceneApi.setCameraMode(next);
-  });
-
   elBtnAudio.addEventListener('click', async () => {
     const enabled = await audioApi.toggle();
     store.setAudioEnabled(enabled);
@@ -132,12 +255,11 @@ export function createHudController({ root, store, sceneApi, audioApi }) {
 
   elBtnNotebook.addEventListener('click', () => store.toggleNotebook());
   elBtnCloseNotebook.addEventListener('click', () => store.toggleNotebook(false));
-
   elTheoryModal.addEventListener('click', (e) => {
     if (e.target === elTheoryModal) store.closeTheoryBoard();
   });
 
-  // Render interactive palimpsest canvases inside Clue #3 card
+  // Render interactive palimpsest widget inside Clue #3
   function mountPalimpsestWidget(container, reveal) {
     const stage = container.querySelector('.palimpsest-stage');
     const cChola = document.createElement('canvas');
@@ -166,6 +288,132 @@ export function createHudController({ root, store, sceneApi, audioApi }) {
       applyClip(v);
       readout.textContent = `${Math.round(v * 100)}% Chola fresco revealed`;
       store.setPalimpsestReveal(v);
+    });
+  }
+
+  function renderCultureContent() {
+    for (const btn of tabBtns) {
+      btn.classList.toggle('active', btn.dataset.tab === cultureTab);
+    }
+
+    if (cultureTab === 'scale') {
+      elCultureBody.innerHTML = `
+        <p class="culture-intro">
+          Built over a single decade by Emperor <strong>Rajaraja Chola I</strong>, Thanjai Periya Kovil remains one of humanity’s finest granite achievements.
+        </p>
+        <div class="stat-grid">
+          ${SCALE_FACTS.map(
+            (s) => `
+            <div class="stat-card">
+              <div class="stat-val">${s.value}</div>
+              <div class="stat-lbl">${s.label}</div>
+              <div class="stat-det">${s.detail}</div>
+            </div>`
+          ).join('')}
+        </div>
+        <button type="button" class="hud-btn accent" id="btn-culture-start-tour" style="width:100%;justify-content:center;margin-top:12px;">
+          Experience the 5-Stop Guided Walk
+        </button>
+      `;
+      elCultureBody.querySelector('#btn-culture-start-tour').addEventListener('click', () => {
+        const idx = store.startTour(0);
+        applyTourStop(idx);
+      });
+    } else if (cultureTab === 'glossary') {
+      elCultureBody.innerHTML = `
+        <div class="glossary-list">
+          ${GLOSSARY.map(
+            (g) => `
+            <div class="glossary-item">
+              <div class="glossary-top">
+                <strong>${g.term}</strong>
+                <span class="tamil-word">${g.native}</span>
+              </div>
+              <div class="glossary-pron">/${g.pronunciation}/</div>
+              <div class="glossary-mean">${g.meaning}</div>
+            </div>`
+          ).join('')}
+        </div>
+      `;
+    } else {
+      elCultureBody.innerHTML = `
+        <div class="visit-block">
+          <div class="visit-label">Best Season</div>
+          <div>${VISIT_GUIDE.bestSeason}</div>
+        </div>
+        <div class="visit-block">
+          <div class="visit-label">Best Light Hours</div>
+          <div>${VISIT_GUIDE.bestHours}</div>
+        </div>
+        <div class="visit-block">
+          <div class="visit-label">Location</div>
+          <div>${VISIT_GUIDE.location}</div>
+        </div>
+        <div class="visit-block">
+          <div class="visit-label">Visitor Etiquette</div>
+          <ul class="visit-list">
+            ${VISIT_GUIDE.etiquette.map((e) => `<li>${e}</li>`).join('')}
+          </ul>
+        </div>
+        <div class="visit-block">
+          <div class="visit-label">Great Living Chola Temples Trail (UNESCO)</div>
+          <div class="trail-list">
+            ${VISIT_GUIDE.cholaTrail
+              .map(
+                (t) => `<div class="trail-item"><strong>${t.name}</strong><span>${t.year}</span><p>${t.note}</p></div>`
+              )
+              .join('')}
+          </div>
+        </div>
+        <div class="visit-links">
+          ${VISIT_GUIDE.links
+            .map(
+              (l) => `<a href="${l.url}" target="_blank" rel="noopener noreferrer" class="hud-btn" style="text-decoration:none;">${l.label} ↗</a>`
+            )
+            .join('')}
+        </div>
+      `;
+    }
+  }
+
+  function renderTourCard(st) {
+    if (!st.tourActive) {
+      elTourCard.classList.add('hidden');
+      return;
+    }
+    const stop = TOUR_STOPS[st.tourStopIndex];
+    if (!stop) return;
+    elTourCard.classList.remove('hidden');
+    elTourCard.innerHTML = `
+      <div class="tour-head">
+        <div>
+          <div class="clue-kicker">Guided Walk · Stop ${stop.index + 1} of ${TOUR_STOPS.length}</div>
+          <h2>${stop.title} <span class="tamil-inline">${stop.tamil}</span></h2>
+          <div class="tour-sub">${stop.subtitle}</div>
+        </div>
+        <button type="button" class="icon-close" id="btn-exit-tour" aria-label="Exit guided walk">×</button>
+      </div>
+      <p>${stop.caption}</p>
+      <div class="tour-actions">
+        <button type="button" class="hud-btn" id="btn-tour-prev">← Prev</button>
+        <div class="tour-dots">
+          ${TOUR_STOPS.map(
+            (s) => `<span class="tour-dot ${s.index === stop.index ? 'active' : ''}"></span>`
+          ).join('')}
+        </div>
+        <button type="button" class="hud-btn accent" id="btn-tour-next">${
+          stop.index === TOUR_STOPS.length - 1 ? 'Restart ↻' : 'Next Stop →'
+        }</button>
+      </div>
+    `;
+    elTourCard.querySelector('#btn-exit-tour').addEventListener('click', () => store.stopTour());
+    elTourCard.querySelector('#btn-tour-prev').addEventListener('click', () => {
+      const idx = store.setTourStop(stop.index - 1);
+      applyTourStop(idx);
+    });
+    elTourCard.querySelector('#btn-tour-next').addEventListener('click', () => {
+      const idx = store.setTourStop(stop.index + 1);
+      applyTourStop(idx);
     });
   }
 
@@ -203,7 +451,7 @@ export function createHudController({ root, store, sceneApi, audioApi }) {
           Compare normal angled sunlight against near-vertical solar noon (~84.5° altitude) to watch the 66 m Vimana shadow collapse beneath its wide stepped base.
           <div class="solar-actions">
             <button type="button" class="hud-btn ${st.solarZenithActive ? 'active' : 'accent'}" id="btn-solar-toggle">
-              ${st.solarZenithActive ? 'Exit Solar Noon (Return to Era Sun)' : 'Activate May 24 Noon Sun'}
+              ${st.solarZenithActive ? 'Exit Solar Noon (Return to Mood)' : 'Activate May 24 Noon Sun'}
             </button>
           </div>
         </div>
@@ -331,7 +579,6 @@ export function createHudController({ root, store, sceneApi, audioApi }) {
         selectedTheoryId = '';
         pinnedClueIds = [];
         theoryError = '';
-        // Re-open board in edit mode by clearing lastDebrief temporarily in local view
         renderTheoryEditor(st);
       });
       return;
@@ -421,7 +668,7 @@ export function createHudController({ root, store, sceneApi, audioApi }) {
 
   function render(st) {
     const era = getEra(st.activeEra);
-    elEraSubtitle.textContent = `${era.yearLabel} · ${era.shortLabel}`;
+    elEraSubtitle.textContent = `66 m · ${era.yearLabel} · ${era.shortLabel}`;
     elEraTitle.textContent = era.title;
     elEraSummary.textContent = era.summary;
 
@@ -429,33 +676,57 @@ export function createHudController({ root, store, sceneApi, audioApi }) {
       btn.classList.toggle('active', id === st.activeEra);
     }
 
-    elBtnCamera.textContent = st.cameraMode === 'eye-level' ? 'God-View Diorama' : 'Eye-Level Walk';
+    for (const btn of camBtns) {
+      btn.classList.toggle('active', btn.dataset.cam === st.cameraMode);
+    }
+
+    for (const btn of moodBtns) {
+      btn.classList.toggle('active', !st.solarZenithActive && btn.dataset.mood === st.lightingMood);
+    }
+
+    elBtnTour.textContent = st.tourActive ? 'Exit Walk' : 'Guided Walk';
+    elBtnCulture.classList.toggle('active', st.cultureOpen);
     elBtnAudio.textContent = st.audioEnabled ? 'Audio: On' : 'Audio: Off';
     elBtnAudio.classList.toggle('active', st.audioEnabled);
 
     elNotebookBadge.textContent = `${st.clueCount}/5`;
     elBtnNotebook.classList.toggle('active', st.notebookOpen);
 
+    elCulture.classList.toggle('hidden', !st.cultureOpen);
+    if (st.cultureOpen) renderCultureContent();
+
+    // Hide mood bar when clue card overlaps right edge
+    elMoodBar.classList.toggle('hidden', Boolean(st.activeClueId || st.theoryBoardOpen));
+
+    // Mobile walk pad only in first-person without blocking modals
+    elWalkPad.classList.toggle(
+      'hidden',
+      st.cameraMode !== 'first-person' || Boolean(st.theoryBoardOpen || st.tourActive)
+    );
+
     if (st.clueCount >= THEORY_UNLOCK_COUNT && !st.caseSolved) {
-      elHint.innerHTML = '<strong>Panel #82 Unlocked!</strong> Click #2 Karana Gallery or open Notebook to submit your theory.';
+      elHint.innerHTML = '<strong>Panel #82 Unlocked!</strong> Click #2 Karana Gallery or open Case #82 to submit your theory.';
       elHint.classList.remove('hidden');
-    } else if (st.caseSolved) {
-      elHint.innerHTML = '<strong>Case #82 Solved!</strong> Scrub the 5 eras freely or revisit the Historical Debrief in Notebook.';
-      elHint.classList.remove('hidden');
-    } else if (st.activeClueId || st.notebookOpen || st.theoryBoardOpen) {
+    } else if (st.tourActive || st.activeClueId || st.notebookOpen || st.cultureOpen || st.theoryBoardOpen) {
       elHint.classList.add('hidden');
+    } else if (st.cameraMode === 'first-person') {
+      elHint.innerHTML =
+        '<strong>First-Person:</strong> Drag to look up · <strong>WASD</strong> or double-click stone to walk · Click glowing beacons';
+      elHint.classList.remove('hidden');
     } else {
+      elHint.innerHTML = 'Drag to orbit · Scroll to zoom · Scrub <strong>5 Eras</strong> or click any beacon.';
       elHint.classList.remove('hidden');
     }
 
     renderClueCard(st);
+    renderTourCard(st);
     renderNotebook(st);
     renderTheoryModal(st);
   }
 
   function updateProjectedLabels(projected) {
     const st = store.getState();
-    const hideChips = st.theoryBoardOpen;
+    const hideChips = st.theoryBoardOpen || st.tourActive;
     for (const p of projected) {
       const el = chipEls.get(p.id);
       if (!el) continue;

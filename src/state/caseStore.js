@@ -1,12 +1,17 @@
 import { CLUES_BY_ID, evaluateTheory } from '../data/clues.js';
+import { LIGHTING_MOODS, TOUR_STOPS } from '../data/culture.js';
 import { ERAS_BY_ID } from '../data/eras.js';
 
 export const THEORY_UNLOCK_COUNT = 4;
+export const VALID_CAMERA_MODES = ['first-person', 'orbit', 'diorama'];
 
 export function createCaseStore(initialOverrides = {}) {
   const state = {
     activeEra: 'modern-asi',
-    cameraMode: 'eye-level', // 'eye-level' | 'diorama'
+    cameraMode: 'first-person', // 'first-person' | 'orbit' | 'diorama'
+    lightingMood: 'golden', // 'dawn' | 'golden' | 'noon' | 'dusk'
+    tourStopIndex: null, // null when inactive, 0..TOUR_STOPS.length-1 when active
+    cultureOpen: false,
     discoveredClues: new Set(),
     activeClueId: null,
     notebookOpen: false,
@@ -34,6 +39,7 @@ export function createCaseStore(initialOverrides = {}) {
       discoveredClues: new Set(state.discoveredClues),
       canOpenTheoryBoard: state.discoveredClues.size >= THEORY_UNLOCK_COUNT,
       clueCount: state.discoveredClues.size,
+      tourActive: state.tourStopIndex !== null,
     };
   }
 
@@ -50,11 +56,50 @@ export function createCaseStore(initialOverrides = {}) {
       return true;
     },
     setCameraMode(mode) {
-      if (mode !== 'eye-level' && mode !== 'diorama') return false;
-      if (state.cameraMode === mode) return false;
+      if (!VALID_CAMERA_MODES.includes(mode)) return false;
+      if (state.cameraMode === mode && state.tourStopIndex === null) return false;
       state.cameraMode = mode;
+      state.tourStopIndex = null;
       emit();
       return true;
+    },
+    setLightingMood(moodId) {
+      if (!LIGHTING_MOODS[moodId]) return false;
+      state.lightingMood = moodId;
+      if (state.solarZenithActive) {
+        state.solarZenithActive = false;
+      }
+      emit();
+      return true;
+    },
+    startTour(startIndex = 0) {
+      const clamped = Math.max(0, Math.min(TOUR_STOPS.length - 1, startIndex));
+      state.tourStopIndex = clamped;
+      state.activeClueId = null;
+      state.notebookOpen = false;
+      state.cultureOpen = false;
+      state.theoryBoardOpen = false;
+      emit();
+      return clamped;
+    },
+    setTourStop(index) {
+      const wrapped = ((index % TOUR_STOPS.length) + TOUR_STOPS.length) % TOUR_STOPS.length;
+      state.tourStopIndex = wrapped;
+      emit();
+      return wrapped;
+    },
+    stopTour() {
+      if (state.tourStopIndex === null) return;
+      state.tourStopIndex = null;
+      emit();
+    },
+    toggleCulture(force) {
+      state.cultureOpen = typeof force === 'boolean' ? force : !state.cultureOpen;
+      if (state.cultureOpen) {
+        state.notebookOpen = false;
+        state.activeClueId = null;
+      }
+      emit();
     },
     discoverClue(clueId) {
       if (!CLUES_BY_ID[clueId]) return false;
@@ -68,6 +113,8 @@ export function createCaseStore(initialOverrides = {}) {
       state.discoveredClues.add(clueId);
       state.activeClueId = clueId;
       state.notebookOpen = false;
+      state.cultureOpen = false;
+      state.tourStopIndex = null;
       emit();
       return true;
     },
@@ -78,7 +125,10 @@ export function createCaseStore(initialOverrides = {}) {
     },
     toggleNotebook(force) {
       state.notebookOpen = typeof force === 'boolean' ? force : !state.notebookOpen;
-      if (state.notebookOpen) state.activeClueId = null;
+      if (state.notebookOpen) {
+        state.activeClueId = null;
+        state.cultureOpen = false;
+      }
       emit();
     },
     canOpenTheoryBoard() {
@@ -90,7 +140,9 @@ export function createCaseStore(initialOverrides = {}) {
       }
       state.theoryBoardOpen = true;
       state.notebookOpen = false;
+      state.cultureOpen = false;
       state.activeClueId = null;
+      state.tourStopIndex = null;
       emit();
       return true;
     },
@@ -125,7 +177,9 @@ export function createCaseStore(initialOverrides = {}) {
       state.discoveredClues = new Set();
       state.activeClueId = null;
       state.notebookOpen = false;
+      state.cultureOpen = false;
       state.theoryBoardOpen = false;
+      state.tourStopIndex = null;
       state.caseSolved = false;
       state.lastDebrief = null;
       state.solarZenithActive = false;

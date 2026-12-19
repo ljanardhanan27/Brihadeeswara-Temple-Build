@@ -1,17 +1,66 @@
 import { describe, expect, it } from 'vitest';
 import { CLUES, evaluateTheory } from '../src/data/clues.js';
+import {
+  GLOSSARY,
+  LIGHTING_MOODS,
+  SCALE_FACTS,
+  TOUR_STOPS,
+} from '../src/data/culture.js';
 import { ERAS } from '../src/data/eras.js';
 import { THEORY_UNLOCK_COUNT, createCaseStore } from '../src/state/caseStore.js';
 
-describe('Case #82 data integrity and store rules', () => {
-  it('starts in Modern ASI era at eye-level courtyard view', () => {
+describe('Case #82 & Phase 2 data integrity and store rules', () => {
+  it('starts in Modern ASI era, first-person walk, and golden hour mood', () => {
     const store = createCaseStore();
     const s = store.getState();
     expect(s.activeEra).toBe('modern-asi');
-    expect(s.cameraMode).toBe('eye-level');
+    expect(s.cameraMode).toBe('first-person');
+    expect(s.lightingMood).toBe('golden');
+    expect(s.tourActive).toBe(false);
     expect(s.discoveredClues.size).toBe(0);
     expect(s.audioEnabled).toBe(false);
     expect(ERAS).toHaveLength(5);
+  });
+
+  it('switches camera modes and rejects invalid modes', () => {
+    const store = createCaseStore();
+    expect(store.setCameraMode('orbit')).toBe(true);
+    expect(store.getState().cameraMode).toBe('orbit');
+    expect(store.setCameraMode('diorama')).toBe(true);
+    expect(store.getState().cameraMode).toBe('diorama');
+    expect(store.setCameraMode('spaceship')).toBe(false);
+    expect(store.getState().cameraMode).toBe('diorama');
+  });
+
+  it('switches lighting moods and clears solar zenith override', () => {
+    const store = createCaseStore();
+    store.toggleSolarZenith(true);
+    expect(store.getState().solarZenithActive).toBe(true);
+    expect(store.setLightingMood('dusk')).toBe(true);
+    expect(store.getState().lightingMood).toBe('dusk');
+    expect(store.getState().solarZenithActive).toBe(false);
+    expect(store.setLightingMood('invalid')).toBe(false);
+    expect(Object.keys(LIGHTING_MOODS)).toEqual(['dawn', 'golden', 'noon', 'dusk']);
+  });
+
+  it('controls guided awe tour stops with wrap-around', () => {
+    const store = createCaseStore();
+    expect(TOUR_STOPS).toHaveLength(5);
+    expect(store.startTour(0)).toBe(0);
+    expect(store.getState().tourActive).toBe(true);
+    expect(store.setTourStop(-1)).toBe(4);
+    expect(store.setTourStop(5)).toBe(0);
+    store.stopTour();
+    expect(store.getState().tourActive).toBe(false);
+  });
+
+  it('contains rich cultural glossary with Tamil script and scale facts', () => {
+    expect(SCALE_FACTS.length).toBeGreaterThanOrEqual(4);
+    expect(GLOSSARY.length).toBeGreaterThanOrEqual(6);
+    for (const entry of GLOSSARY) {
+      expect(entry.native.length).toBeGreaterThan(0);
+      expect(entry.meaning.length).toBeGreaterThan(10);
+    }
   });
 
   it('keeps all 5 clue cards strictly under 80 words', () => {

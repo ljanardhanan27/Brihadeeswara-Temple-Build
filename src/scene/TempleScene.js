@@ -35,7 +35,8 @@ function buildSriVimana(anchors, graniteMat, trimMat, goldMat) {
   const g = new THREE.Group();
   g.name = 'sri-vimana-hero';
   g.position.set(anchors.vimana[0], anchors.vimana[1], anchors.vimana[2]);
-  g.rotation.y = anchors.axisAngleRad;
+  const axisYaw = -anchors.axisAngleRad; // +0.352 rad aligns local +X with real DXF Vimana->Gopuram axis
+  g.rotation.y = axisYaw;
 
   // Wide moulded stone adhishthana (plinth base)
   const plinth = new THREE.Mesh(new THREE.BoxGeometry(36, 4.2, 36), trimMat);
@@ -64,10 +65,10 @@ function buildSriVimana(anchors, graniteMat, trimMat, goldMat) {
   upperWall.castShadow = upperWall.receiveShadow = true;
   g.add(upperWall);
 
-  // Subtle recessed dark bays suggesting the 81 carved / 27 blank Karana upper gallery
+  // Subtle recessed sandstone bays suggesting the 81 carved / 27 blank Karana upper gallery
   const bayMat = new THREE.MeshStandardMaterial({
-    color: 0x5c3e27,
-    roughness: 0.9,
+    color: 0x8f6b48,
+    roughness: 0.85,
   });
   for (let side = 0; side < 4; side++) {
     for (let k = -2; k <= 2; k++) {
@@ -120,21 +121,26 @@ function buildSriVimana(anchors, graniteMat, trimMat, goldMat) {
   }
 
   // Griva neck + monolithic octagonal shikhara dome (80-ton capstone)
-  const griva = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.7, 3.0, 8), trimMat);
-  griva.position.y = y + 1.5;
+  const griva = new THREE.Mesh(new THREE.CylinderGeometry(4.1, 4.6, 2.8, 12), trimMat);
+  griva.position.y = y + 1.4;
   griva.castShadow = griva.receiveShadow = true;
   g.add(griva);
-  y += 3.0;
+  y += 2.8;
+
+  const shikharaRim = new THREE.Mesh(new THREE.CylinderGeometry(5.1, 4.4, 0.9, 12), trimMat);
+  shikharaRim.position.y = y + 0.45;
+  shikharaRim.castShadow = shikharaRim.receiveShadow = true;
+  g.add(shikharaRim);
 
   const shikhara = new THREE.Mesh(
-    new THREE.SphereGeometry(5.6, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.58),
+    new THREE.SphereGeometry(5.0, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
     graniteMat
   );
-  shikhara.position.y = y;
-  shikhara.scale.set(1, 0.88, 1);
+  shikhara.position.y = y + 0.65;
+  shikhara.scale.set(1, 0.86, 1);
   shikhara.castShadow = shikhara.receiveShadow = true;
   g.add(shikhara);
-  y += 4.5;
+  y += 4.6;
 
   // Gilded bronze kalasam finial reaching ~66m
   const kalasamBase = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.4, 1.2, 12), goldMat);
@@ -160,7 +166,8 @@ function buildGopuram(anchors, graniteMat, trimMat, goldMat) {
   const g = new THREE.Group();
   g.name = 'eastern-gopuram-hero';
   g.position.set(anchors.gopuram[0], anchors.gopuram[1], anchors.gopuram[2]);
-  g.rotation.y = anchors.axisAngleRad;
+  const axisYaw = -anchors.axisAngleRad; // +0.352 rad aligns local +X with real DXF Vimana->Gopuram axis
+  g.rotation.y = axisYaw;
 
   const base = new THREE.Mesh(new THREE.BoxGeometry(15, 7.5, 24), graniteMat);
   base.position.y = 3.75;
@@ -347,9 +354,12 @@ export function createTempleScene({ container, sceneData, clues, onSelectClue, o
   scene.add(terrainMesh);
 
   // Paved inner temple courtyard apron (aligned to real DXF prakara angle)
+  const axisYaw = -sceneData.anchors.axisAngleRad;
   const courtyardTex = createCourtyardTexture();
+  const courtyardGeo = new THREE.PlaneGeometry(265, 190);
+  courtyardGeo.rotateX(-Math.PI / 2);
   const courtyardApron = new THREE.Mesh(
-    new THREE.PlaneGeometry(265, 190),
+    courtyardGeo,
     new THREE.MeshStandardMaterial({
       map: courtyardTex,
       roughness: 0.92,
@@ -358,8 +368,7 @@ export function createTempleScene({ container, sceneData, clues, onSelectClue, o
       polygonOffsetFactor: -1,
     })
   );
-  courtyardApron.rotation.x = -Math.PI / 2;
-  courtyardApron.rotation.z = sceneData.anchors.axisAngleRad;
+  courtyardApron.rotation.y = axisYaw;
   courtyardApron.position.set(0, 0.35, 0);
   courtyardApron.receiveShadow = true;
   scene.add(courtyardApron);
@@ -416,7 +425,7 @@ export function createTempleScene({ container, sceneData, clues, onSelectClue, o
     sceneData.anchors.unfinishedBlock[1] + 1.2,
     sceneData.anchors.unfinishedBlock[2]
   );
-  unfinishedBlock.rotation.y = sceneData.anchors.axisAngleRad + 0.18;
+  unfinishedBlock.rotation.y = axisYaw + 0.18;
   unfinishedBlock.castShadow = unfinishedBlock.receiveShadow = true;
   scene.add(unfinishedBlock);
 
@@ -427,7 +436,7 @@ export function createTempleScene({ container, sceneData, clues, onSelectClue, o
     sceneData.anchors.nandiMandapa[1] + 1.6,
     sceneData.anchors.nandiMandapa[2]
   );
-  nandiGroup.rotation.y = sceneData.anchors.axisAngleRad;
+  nandiGroup.rotation.y = axisYaw;
   const nandiMat = new THREE.MeshStandardMaterial({ color: 0x3b312a, roughness: 0.65, metalness: 0.15 });
   const nandiBody = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.8, 2.8), nandiMat);
   const nandiHead = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.8, 1.9), nandiMat);
@@ -550,8 +559,10 @@ export function createTempleScene({ container, sceneData, clues, onSelectClue, o
 
   // Solar Zenith East-West axis highlight beam (shown during May 24 noon check)
   const axisLen = 285;
+  const axisGeo = new THREE.PlaneGeometry(axisLen, 2.2);
+  axisGeo.rotateX(-Math.PI / 2);
   const axisLine = new THREE.Mesh(
-    new THREE.PlaneGeometry(axisLen, 2.2),
+    axisGeo,
     new THREE.MeshBasicMaterial({
       color: 0xffcf6e,
       transparent: true,
@@ -560,8 +571,7 @@ export function createTempleScene({ container, sceneData, clues, onSelectClue, o
       depthWrite: false,
     })
   );
-  axisLine.rotation.x = -Math.PI / 2;
-  axisLine.rotation.z = sceneData.anchors.axisAngleRad;
+  axisLine.rotation.y = axisYaw;
   axisLine.position.set(
     (sceneData.anchors.vimana[0] + sceneData.anchors.gopuram[0]) * 0.5,
     0.85,

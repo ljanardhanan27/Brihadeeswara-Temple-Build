@@ -227,6 +227,11 @@ export function createHudController({ root, store, sceneApi, audioApi }) {
       }
     }
 
+    const chipLabel =
+      clue.interactiveType === 'solar' && st.solarZenithActive
+        ? 'May 24 Noon Active ✓'
+        : `${clue.eraHintLabel} →`;
+
     elClueCard.innerHTML = `
       <div class="clue-card-header">
         <div>
@@ -238,7 +243,7 @@ export function createHudController({ root, store, sceneApi, audioApi }) {
       <p>${clue.cardText}</p>
       ${interactiveHtml}
       <div class="clue-meta">
-        <button type="button" class="era-chip" id="btn-jump-era" style="cursor:pointer;">${clue.eraHintLabel} →</button>
+        <button type="button" class="era-chip" id="btn-jump-era" style="cursor:pointer;">${chipLabel}</button>
         <span style="font-size:0.72rem;color:#cbbba3;">Evidence ${st.clueCount}/5</span>
       </div>
     `;

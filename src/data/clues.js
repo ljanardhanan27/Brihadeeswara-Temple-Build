@@ -22,8 +22,8 @@ export const CLUES = [
     eraHint: 'chola-1010',
     eraHintLabel: 'Inspect 1010 CE Chola',
     anchorKey: 'vimana',
-    offset: [0, 7.5, 19],
-    cameraOffset: [16, 11, 44],
+    offset: [0, 7.5, 22],
+    cameraOffset: [16, 12, 48],
     cardText:
       'Every inch of the granite base is etched with royal ledgers: names of 400 dancers, lamp donors, drummers, and gold weights gifted by Rajaraja Chola I. Yet zero lines explain why twenty-seven dance panels on the upper tier were never carved. Whatever stopped the chisels happened outside the proud consecration record.',
     evidenceSummary:

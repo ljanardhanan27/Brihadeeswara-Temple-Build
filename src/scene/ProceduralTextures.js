@@ -370,14 +370,14 @@ export function drawNayakOverlayCanvas(canvas) {
   ctx.fillStyle = 'rgba(218, 165, 90, 0.16)';
   ctx.fillRect(w * 0.22, h * 0.27, w * 0.56, h * 0.46);
 
-  // Subtle lamp-soot vignette & flaking plaster hint
-  ctx.fillStyle = 'rgba(244, 214, 164, 0.72)';
-  ctx.font = 'bold 14px Georgia, serif';
+  // Subtle lamp-soot vignette & flaking plaster hint (centered right-biased so half-peel stays crisp)
+  ctx.fillStyle = 'rgba(244, 214, 164, 0.8)';
+  ctx.font = 'bold 13px Georgia, serif';
   ctx.textAlign = 'center';
-  ctx.fillText('16th c. Nayak Over-Paint Layer', w / 2, h * 0.48);
-  ctx.font = '11px system-ui, sans-serif';
-  ctx.fillStyle = 'rgba(200, 214, 232, 0.75)';
-  ctx.fillText('(Painted over soot-darkened 11th c. plaster)', w / 2, h * 0.57);
+  ctx.fillText('16th c. Nayak Layer', w * 0.58, h * 0.48);
+  ctx.font = '10.5px system-ui, sans-serif';
+  ctx.fillStyle = 'rgba(200, 214, 232, 0.78)';
+  ctx.fillText('Over soot-darkened 11th c. fresco', w * 0.58, h * 0.56);
 
   // Smoke smudge speckles
   for (let i = 0; i < 420; i++) {

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta
+      name="description"
+      content="Brihadeeswara Temple — Case #82: The Mystery of the Missing Dancer. An interactive 3D era diorama and detective vertical slice."
+    />
+    <title>Brihadeeswara Temple — Case #82: The Missing Dancer</title>
+  </head>
+  <body>
+    <div id="canvas-root" aria-label="Interactive 3D map of Brihadeeswara Temple"></div>
+
+    <div id="loading-overlay" role="status" aria-live="polite">
+      <div class="loading-card">
+        <div class="loading-kicker">THANJAVUR · 10°47' N · CASE #82</div>
+        <h1>The Mystery of the Missing Dancer</h1>
+        <p id="loading-status">Reconstructing the Brihadeeswara complex…</p>
+        <div class="loading-bar"><span id="loading-progress"></span></div>
+      </div>
+    </div>
+
+    <div id="hud-root"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
